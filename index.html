@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEO/AEO Agent System — Dashboard v2.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,900;1,9..144,300&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+
+:root{
+  --bg:#07090f; --bg1:#0c1018; --bg2:#111827; --bg3:#1a2235;
+  --bdr:rgba(255,255,255,0.07); --bdr2:rgba(255,255,255,0.13);
+  --ink:#e8edf5; --ink2:#94a3b8; --ink3:#4b5a72;
+  --c0:#00d4ff; --c1:#8b5cf6; --c15:#10b981;
+  --c2:#f59e0b; --c3:#ef4444; --c4:#00d4ff;
+  --c5:#10b981; --c6:#ec4899; --c7:#a78bfa;
+  --c8:#34d399; --c9:#fbbf24; --alert:#ff6b6b;
+  --r:6px; --r2:12px;
+}
+
+body{
+  font-family:'Azeret Mono',monospace;
+  background:var(--bg); color:var(--ink);
+  min-height:100vh; overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.012) 1px,transparent 1px);
+  background-size:52px 52px;
+  pointer-events:none;z-index:0;
+}
+
+/* SHELL */
+.shell{
+  display:grid;
+  grid-template-columns:224px 1fr;
+  grid-template-rows:56px 1fr;
+  min-height:100vh;
+  position:relative;z-index:1;
+}
+
+/* TOP BAR */
+.topbar{
+  grid-column:1/-1;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;
+  background:rgba(7,9,15,0.96);
+  border-bottom:1px solid var(--bdr);
+  backdrop-filter:blur(14px);
+  position:sticky;top:0;z-index:200;
+}
+.tb-brand{display:flex;align-items:center;gap:10px;}
+.tb-logo{
+  width:28px;height:28px;border-radius:6px;
+  background:linear-gradient(135deg,var(--c0),var(--c1));
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+}
+.tb-name{
+  font-family:'Fraunces',serif;font-size:16px;font-weight:600;letter-spacing:-0.01em;
+}
+.tb-name span{color:var(--c0);}
+.tb-pills{display:flex;gap:10px;}
+.tb-pill{
+  font-size:10px;letter-spacing:0.12em;text-transform:uppercase;
+  padding:3px 10px;border-radius:40px;border:1px solid var(--bdr2);color:var(--ink2);
+}
+.tb-pill.live{border-color:rgba(16,185,129,0.45);color:var(--c15);background:rgba(16,185,129,0.07);}
+.tb-pill.live::before{content:'● ';font-size:7px;}
+
+/* SIDEBAR */
+.sidebar{
+  background:var(--bg1);border-right:1px solid var(--bdr);
+  padding:16px 0;
+  position:sticky;top:56px;height:calc(100vh - 56px);
+  overflow-y:auto;scrollbar-width:none;
+}
+.sidebar::-webkit-scrollbar{display:none;}
+.sb-label{
+  font-size:9px;letter-spacing:0.22em;text-transform:uppercase;
+  color:var(--ink3);padding:10px 16px 4px;
+}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 14px;border-radius:var(--r);
+  cursor:pointer;transition:all 0.15s;
+  font-size:11px;color:var(--ink2);
+  border:1px solid transparent;margin:1px 8px;
+}
+.nav-item:hover{background:var(--bg2);color:var(--ink);}
+.nav-item.active{background:var(--bg2);color:var(--ink);border-color:var(--bdr);}
+.nav-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.nav-new{
+  margin-left:auto;font-size:8px;letter-spacing:0.08em;
+  padding:1px 5px;border-radius:3px;
+  background:rgba(16,185,129,0.1);color:var(--c15);
+  border:1px solid rgba(16,185,129,0.25);
+}
+.sb-divider{height:1px;background:var(--bdr);margin:10px 14px;}
+
+/* MAIN */
+.main{padding:30px 34px 80px;overflow-y:auto;}
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* SECTION HEADER */
+.sh{margin-bottom:26px;}
+.sh-eye{font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:var(--ink3);margin-bottom:7px;}
+.sh-title{
+  font-family:'Fraunces',serif;
+  font-size:clamp(20px,2.4vw,30px);font-weight:600;
+  letter-spacing:-0.02em;line-height:1.15;
+}
+.sh-title em{font-style:italic;color:var(--c0);}
+.sh-sub{margin-top:7px;font-size:11px;color:var(--ink2);line-height:1.65;max-width:680px;}
+
+/* STAT ROW */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.stat-card{
+  background:var(--bg1);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:16px 18px;position:relative;overflow:hidden;
+}
+.stat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.sc0::after{background:var(--c0);}
+.sc15::after{background:var(--c15);}
+.sc6::after{background:var(--c6);}
+.sc9::after{background:var(--c9);}
+.sv{font-size:30px;font-weight:700;line-height:1;margin-bottom:5px;}
+.sv0{color:var(--c0);} .sv15{color:var(--c15);} .sv6{color:var(--c6);} .sv9{color:var(--c9);}
+.sl{font-size:10px;color:var(--ink2);line-height:1.4;}
+
+/* PIPELINE */
+.pipe-wrap{
+  background:var(--bg1);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:26px;margin-bottom:24px;
+}
+.pipe-title{
+  font-size:9px;letter-spacing:0.22em;text-transform:uppercase;
+  color:var(--ink3);margin-bottom:22px;text-align:center;
+}
+.pipe-flow{display:flex;flex-direction:column;align-items:center;gap:0;}
+.pipe-row{display:flex;align-items:flex-start;justify-content:center;gap:6px;}
+.pv-connector{width:2px;height:18px;background:var(--bdr);margin:3px auto;}
+.pv-node{
+  display:flex;flex-direction:column;align-items:center;
+  min-width:88px;padding:7px 5px;border-radius:var(--r);
+  cursor:pointer;transition:background 0.15s;
+}
+.pv-node:hover{background:var(--bg2);}
+.pv-circle{
+  width:42px;height:42px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;border:1px solid var(--bdr);
+  background:var(--bg2);margin-bottom:5px;transition:transform 0.2s;
+}
+.pv-node:hover .pv-circle{transform:scale(1.1);}
+.pv-n{font-size:8px;color:var(--ink3);letter-spacing:0.12em;margin-bottom:2px;text-align:center;}
+.pv-l{font-size:9px;color:var(--ink2);text-align:center;line-height:1.3;max-width:80px;}
+.pv-arrow{font-size:11px;color:var(--ink3);padding-bottom:18px;}
+/* node border colors */
+.n0 .pv-circle{border-color:rgba(0,212,255,0.4);}
+.n1 .pv-circle{border-color:rgba(139,92,246,0.4);}
+.n15 .pv-circle{border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.06);}
+.n2 .pv-circle{border-color:rgba(245,158,11,0.4);}
+.n3 .pv-circle{border-color:rgba(239,68,68,0.4);}
+.n4 .pv-circle{border-color:rgba(0,212,255,0.6);background:rgba(0,212,255,0.07);}
+.n5 .pv-circle{border-color:rgba(16,185,129,0.4);}
+.n6 .pv-circle{border-color:rgba(236,72,153,0.4);}
+.n7 .pv-circle{border-color:rgba(167,139,250,0.4);}
+.n8 .pv-circle{border-color:rgba(52,211,153,0.5);}
+.n9 .pv-circle{border-color:rgba(251,191,36,0.4);}
+.pipe-tip{
+  margin-top:20px;padding:14px 18px;
+  background:var(--bg2);border:1px solid var(--bdr2);
+  border-radius:var(--r2);display:none;
+}
+.pt-title{font-size:12px;font-weight:600;color:var(--c0);margin-bottom:4px;}
+.pt-body{font-size:11px;color:var(--ink2);line-height:1.6;}
+
+/* AGENT CARDS */
+.agent-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+.agent-card{
+  background:var(--bg1);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:18px 20px;
+  cursor:pointer;transition:all 0.18s;position:relative;overflow:hidden;
+}
+.agent-card::before{
+  content:'';position:absolute;top:0;left:0;bottom:0;width:3px;border-radius:3px 0 0 3px;
+}
+.agent-card:hover{border-color:var(--bdr2);transform:translateY(-1px);}
+.agent-card.exp{border-color:var(--bdr2);background:var(--bg2);}
+.agent-card.full{grid-column:1/-1;}
+/* left border colors */
+.ac0::before{background:var(--c0);} .ac1::before{background:var(--c1);}
+.ac15::before{background:var(--c15);} .ac2::before{background:var(--c2);}
+.ac3::before{background:var(--c3);} .ac4::before{background:var(--c4);}
+.ac5::before{background:var(--c5);} .ac6::before{background:var(--c6);}
+.ac7::before{background:var(--c7);} .ac8::before{background:var(--c8);}
+.ac9::before{background:var(--c9);}
+
+.ch{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px;}
+.c-num{font-size:9px;color:var(--ink3);letter-spacing:0.15em;}
+.badges{display:flex;gap:5px;flex-wrap:wrap;}
+.badge{
+  font-size:8px;letter-spacing:0.1em;text-transform:uppercase;
+  padding:2px 7px;border-radius:3px;border:1px solid;
+}
+.b-auto{color:var(--c15);border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.06);}
+.b-demand{color:var(--c9);border-color:rgba(251,191,36,0.35);background:rgba(251,191,36,0.06);}
+.b-core{color:var(--c0);border-color:rgba(0,212,255,0.35);background:rgba(0,212,255,0.06);}
+.b-new{color:var(--c15);border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.09);}
+
+.c-name{
+  font-family:'Fraunces',serif;font-size:14px;font-weight:600;
+  letter-spacing:-0.01em;margin-bottom:3px;line-height:1.2;
+}
+.c-role{font-size:9px;color:var(--c0);letter-spacing:0.06em;margin-bottom:8px;}
+.c-desc{font-size:11px;color:var(--ink2);line-height:1.65;}
+
+/* detail */
+.c-detail{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--bdr);}
+.agent-card.exp .c-detail{display:block;}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.dl{font-size:8px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;}
+.dv{font-size:10px;color:var(--ink2);line-height:1.5;}
+.tl{list-style:none;}
+.tl li{font-size:10px;color:var(--ink2);padding:3px 0 3px 13px;position:relative;line-height:1.55;}
+.tl li::before{content:'→';position:absolute;left:0;color:var(--c0);font-size:8px;top:4px;}
+.otags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
+.otag{
+  font-size:8px;padding:2px 7px;border-radius:3px;
+  background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.15);
+  color:var(--c0);letter-spacing:0.04em;
+}
+.pf-tag{
+  display:inline-block;font-size:8px;padding:0 5px;border-radius:3px;
+  background:rgba(16,185,129,0.08);color:var(--c15);
+  border:1px solid rgba(16,185,129,0.2);margin-right:4px;
+}
+.exp-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  margin-top:10px;font-size:9px;letter-spacing:0.12em;
+  color:var(--c0);cursor:pointer;background:none;border:none;padding:0;
+  transition:opacity 0.2s;
+}
+.exp-btn:hover{opacity:0.6;}
+.ea{transition:transform 0.2s;display:inline-block;}
+.agent-card.exp .ea{transform:rotate(90deg);}
+
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;}
+.kpi-card{
+  background:var(--bg1);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:14px 16px;
+}
+.ki{font-size:17px;margin-bottom:7px;}
+.kn{font-size:9px;letter-spacing:0.1em;color:var(--ink3);text-transform:uppercase;margin-bottom:3px;line-height:1.3;}
+.kf{font-size:10px;color:var(--ink2);line-height:1.45;margin-bottom:5px;}
+.k-new{
+  display:inline-block;font-size:7px;letter-spacing:0.1em;
+  padding:1px 5px;border-radius:3px;
+  background:rgba(16,185,129,0.08);color:var(--c15);
+  border:1px solid rgba(16,185,129,0.2);
+}
+
+/* FREQ TABLE */
+.ftable{width:100%;border-collapse:collapse;background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r2);overflow:hidden;}
+.ftable th{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--bdr);background:var(--bg2);}
+.ftable td{font-size:10px;color:var(--ink2);padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.025);vertical-align:middle;line-height:1.4;}
+.ftable tr:hover td{background:rgba(255,255,255,0.012);}
+.ftable tr:last-child td{border:none;}
+.td-n{color:var(--ink);font-size:10px;}
+.dot-g{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c15);vertical-align:middle;}
+.dot-b{background:var(--c0);}
+.dot-y{background:var(--c9);}
+.dot-o{background:var(--c2);}
+.dot-dim{background:var(--ink3);}
+
+/* ALERTS */
+.alerts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px;}
+.al-card{
+  background:var(--bg1);border:1px solid var(--bdr);
+  border-radius:var(--r2);padding:14px 16px;
+  display:flex;align-items:flex-start;gap:10px;
+}
+.al-icon{font-size:17px;flex-shrink:0;margin-top:1px;}
+.al-type{font-size:9px;font-weight:700;margin-bottom:3px;letter-spacing:0.05em;}
+.red{color:#ff6b6b;} .amber{color:var(--c9);} .cyan{color:var(--c0);} .green{color:var(--c15);}
+.al-trigger{font-size:10px;color:var(--ink2);line-height:1.5;margin-bottom:3px;}
+.al-meta{font-size:9px;color:var(--ink3);}
+
+/* GAPS TABLE */
+.gtable{width:100%;border-collapse:collapse;background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r2);overflow:hidden;}
+.gtable th{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:var(--ink3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--bdr);background:var(--bg2);}
+.gtable td{font-size:10px;color:var(--ink2);padding:11px 12px;border-bottom:1px solid rgba(255,255,255,0.025);vertical-align:top;line-height:1.5;}
+.gtable tr:hover td{background:rgba(255,255,255,0.012);}
+.gtable tr:last-child td{border:none;}
+.pf-n{font-family:'Azeret Mono',monospace;font-size:9px;color:var(--ink3);}
+.pf-title{color:var(--ink);font-weight:500;font-size:10px;display:block;margin-bottom:2px;}
+.ph{color:#ff6b6b;font-weight:700;font-size:10px;}
+.pm{color:var(--c9);font-weight:700;font-size:10px;}
+.pl{color:var(--c15);font-weight:700;font-size:10px;}
+.ar{
+  font-size:8px;padding:1px 6px;border-radius:3px;
+  background:rgba(0,212,255,0.06);color:var(--c0);
+  border:1px solid rgba(0,212,255,0.15);
+  white-space:nowrap;display:inline-block;margin:1px;
+}
+.ar.green{background:rgba(16,185,129,0.08);color:var(--c15);border-color:rgba(16,185,129,0.25);}
+
+/* STACK */
+.stack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.sk-card{background:var(--bg1);border:1px solid var(--bdr);border-radius:var(--r2);padding:14px 16px;}
+.sk-cat{font-size:8px;letter-spacing:0.2em;text-transform:uppercase;color:var(--c0);margin-bottom:10px;}
+.sk-item{display:flex;align-items:flex-start;gap:6px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.025);font-size:10px;color:var(--ink2);line-height:1.4;}
+.sk-item:last-child{border:none;}
+.sk-dot{width:4px;height:4px;border-radius:50%;background:var(--c0);flex-shrink:0;margin-top:4px;}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-logo">⬡</div>
+    <div class="tb-name">GEO<span>/</span>AEO</div>
+    <div class="tb-pill">Sistema de Agentes v2.0</div>
+  </div>
+  <div class="tb-pills">
+    <div class="tb-pill live">10 agentes · Arquitectura activa</div>
+    <div class="tb-pill">17 PF integrados</div>
+    <div class="tb-pill">17 KPIs</div>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sb-label">Vistas</div>
+  <div class="nav-item active" onclick="show('pipeline',this)"><div class="nav-dot" style="background:var(--c0)"></div>Pipeline</div>
+  <div class="nav-item" onclick="show('agents',this)"><div class="nav-dot" style="background:var(--c1)"></div>10 Agentes</div>
+  <div class="nav-item" onclick="show('metrics',this)"><div class="nav-dot" style="background:var(--c15)"></div>KPIs</div>
+  <div class="nav-item" onclick="show('freq',this)"><div class="nav-dot" style="background:var(--c2)"></div>Frecuencias</div>
+  <div class="nav-item" onclick="show('alerts',this)"><div class="nav-dot" style="background:var(--alert)"></div>Alertas</div>
+  <div class="nav-item" onclick="show('gaps',this)"><div class="nav-dot" style="background:var(--c6)"></div>Puntos de Fuga</div>
+  <div class="nav-item" onclick="show('stack',this)"><div class="nav-dot" style="background:var(--c7)"></div>Stack Técnico</div>
+  <div class="sb-divider"></div>
+  <div class="sb-label">Acceso rápido</div>
+  <div class="nav-item" onclick="show('agents',this);setTimeout(()=>jumpTo('ag0'),80)"><div class="nav-dot" style="background:var(--c0)"></div>Ag 0 · Orquestador</div>
+  <div class="nav-item" onclick="show('agents',this);setTimeout(()=>jumpTo('ag1'),80)"><div class="nav-dot" style="background:var(--c1)"></div>Ag 1 · Crawler</div>
+  <div class="nav-item" onclick="show('agents',this);setTimeout(()=>jumpTo('ag15'),80)"><div class="nav-dot" style="background:var(--c15)"></div>Ag 1.5 · SEO+GEO <span class="nav-new">NEW</span></div>
+  <div class="nav-item" onclick="show('agents',this);setTimeout(()=>jumpTo('ag4'),80)"><div class="nav-dot" style="background:var(--c4)"></div>Ag 4 · LLM Executor</div>
+  <div class="nav-item" onclick="show('agents',this);setTimeout(()=>jumpTo('ag8'),80)"><div class="nav-dot" style="background:var(--c8)"></div>Ag 8 · Synthesizer</div>
+  <div class="nav-item" onclick="show('agents',this);setTimeout(()=>jumpTo('ag9'),80)"><div class="nav-dot" style="background:var(--c9)"></div>Ag 9 · Content Gen</div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- ══ PIPELINE ══ -->
+<section class="panel active" id="panel-pipeline">
+  <div class="sh">
+    <div class="sh-eye">Arquitectura v2.0</div>
+    <div class="sh-title">Flujo del <em>Pipeline</em></div>
+    <div class="sh-sub">10 agentes en pipeline secuencial. 17 puntos de fuga integrados como requisitos funcionales. Click en cada nodo para ver su función.</div>
+  </div>
+  <div class="stat-row">
+    <div class="stat-card sc0"><div class="sv sv0">10</div><div class="sl">Agentes especializados (incluye Ag 1.5 nuevo)</div></div>
+    <div class="stat-card sc15"><div class="sv sv15">6</div><div class="sl">LLMs monitoreados con versionado de modelo</div></div>
+    <div class="stat-card sc6"><div class="sv sv6">17</div><div class="sl">Puntos de fuga convertidos en requisitos</div></div>
+    <div class="stat-card sc9"><div class="sv sv9">17</div><div class="sl">KPIs de visibilidad (7 nuevos en v2.0)</div></div>
+  </div>
+  <div class="pipe-wrap">
+    <div class="pipe-title">// Diagrama de flujo — click en cada nodo</div>
+    <div class="pipe-flow">
+
+      <div class="pipe-row">
+        <div class="pv-node n0" onclick="pipeTip(0)">
+          <div class="pv-circle">🧠</div><div class="pv-n">AG · 0</div><div class="pv-l">Orquestador</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row">
+        <div class="pv-node n1" onclick="pipeTip(1)">
+          <div class="pv-circle">🌐</div><div class="pv-n">AG · 1</div><div class="pv-l">Crawler & Brand Intel</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row">
+        <div class="pv-node n15" onclick="pipeTip(15)" style="border-radius:8px;border:1px solid rgba(16,185,129,0.25);padding:8px 12px;">
+          <div class="pv-circle">🔧</div><div class="pv-n" style="color:var(--c15);">AG · 1.5 ★ NEW</div><div class="pv-l">Auditoría SEO + GEO</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row" style="gap:24px;">
+        <div class="pv-node n2" onclick="pipeTip(2)">
+          <div class="pv-circle">👥</div><div class="pv-n">AG · 2</div><div class="pv-l">Audience Profiler</div>
+        </div>
+        <div style="font-size:8px;color:var(--ink3);margin-top:28px;letter-spacing:0.1em;">paralelo</div>
+        <div class="pv-node n3" onclick="pipeTip(3)">
+          <div class="pv-circle">🎯</div><div class="pv-n">AG · 3</div><div class="pv-l">Prompt Architect</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row">
+        <div class="pv-node n4" onclick="pipeTip(4)" style="border-radius:8px;border:1px solid rgba(0,212,255,0.2);padding:8px 14px;">
+          <div class="pv-circle">🤖</div><div class="pv-n" style="color:var(--c0);">AG · 4 · NÚCLEO</div><div class="pv-l">LLM Query Executor</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row" style="gap:10px;">
+        <div class="pv-node n5" onclick="pipeTip(5)">
+          <div class="pv-circle">📊</div><div class="pv-n">AG · 5</div><div class="pv-l">Visibility Analyzer</div>
+        </div>
+        <div class="pv-node n6" onclick="pipeTip(6)">
+          <div class="pv-circle">💬</div><div class="pv-n">AG · 6</div><div class="pv-l">Sentiment & Narrative</div>
+        </div>
+        <div class="pv-node n7" onclick="pipeTip(7)">
+          <div class="pv-circle">🔗</div><div class="pv-n">AG · 7</div><div class="pv-l">Sources & Citations</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row">
+        <div class="pv-node n8" onclick="pipeTip(8)">
+          <div class="pv-circle">⚡</div><div class="pv-n">AG · 8</div><div class="pv-l">Strategy Synthesizer</div>
+        </div>
+      </div>
+      <div class="pv-connector"></div>
+      <div class="pipe-row" style="gap:30px;">
+        <div style="text-align:center;padding:8px 14px;border-radius:8px;border:1px solid rgba(0,212,255,0.15);">
+          <div style="font-size:9px;color:var(--c0);margin-bottom:3px;">OUTPUT</div>
+          <div style="font-size:8px;color:var(--ink2);line-height:1.4;">Dashboard<br>Comité Ejecutivo</div>
+        </div>
+        <div style="font-size:8px;color:var(--ink3);margin-top:18px;letter-spacing:0.1em;">on-demand</div>
+        <div class="pv-node n9" onclick="pipeTip(9)">
+          <div class="pv-circle">✍️</div><div class="pv-n">AG · 9</div><div class="pv-l">Content Generator</div>
+        </div>
+      </div>
+
+    </div><!-- /pipe-flow -->
+    <div class="pipe-tip" id="pipeTipEl">
+      <div class="pt-title" id="ptTitle"></div>
+      <div class="pt-body" id="ptBody"></div>
+    </div>
+  </div><!-- /pipe-wrap -->
+</section>
+
+<!-- ══ AGENTS ══ -->
+<section class="panel" id="panel-agents">
+  <div class="sh">
+    <div class="sh-eye">Especificación funcional</div>
+    <div class="sh-title">Los <em>10 Agentes</em></div>
+    <div class="sh-sub">Click en cada tarjeta para expandir. Incluye proceso, frecuencia, puntos de fuga integrados y outputs.</div>
+  </div>
+  <div class="agent-grid">
+
+    <!-- AG 0 -->
+    <div class="agent-card full ac0" id="ag0" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 0</span><div class="badges"><span class="badge b-core">CORE</span></div></div>
+      <div class="c-name">Orquestador / Director de Pipeline</div>
+      <div class="c-role">// Cerebro central — coordina, gestiona y protege el pipeline completo</div>
+      <div class="c-desc">No ejecuta análisis directos. Administra la cola de trabajo, dispara agentes en orden, resuelve dependencias, maneja fallbacks de APIs y construye el memory bus compartido. Incluye estimación de costos pre-ejecución y gestión de tiers CORE / EXTENDED / SAFETY.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">Frecuencia</div><div class="dv">Cada inicio de análisis · Semanal incremental · Mensual completo</div></div>
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-07</span> Costos <span class="pf-tag">PF-03</span> Multilingüe <span class="pf-tag">PF-11</span> Alertas</div></div>
+        </div>
+        <div class="dl" style="margin-bottom:6px;">Tareas principales</div>
+        <ul class="tl">
+          <li>Recibe URL + parámetros: mercado, idioma, geografías, budget máximo</li>
+          <li>Estima costo pre-ejecución y permite aprobación antes de correr</li>
+          <li>Gestiona tiers: CORE (siempre) / EXTENDED (mensual) / SAFETY (diario)</li>
+          <li>Maneja fallbacks: Semrush down → Google KP; LLM caída → retry con backoff</li>
+          <li>Configura multilingüe: idioma principal + variaciones geográficas por mercado</li>
+          <li>Registra logs de ejecución, tiempos y costos por agente</li>
+        </ul>
+        <div class="otags"><span class="otag">session_state.json</span><span class="otag">execution_log.json</span><span class="otag">cost_report.json</span><span class="otag">run_config.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 1 -->
+    <div class="agent-card ac1" id="ag1" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 1</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Crawler & Brand Intelligence Extractor</div>
+      <div class="c-role">// Primer contacto con la realidad digital del cliente</div>
+      <div class="c-desc">Navega el sitio con render JS y scroll simulado. Extrae categorías, productos, propuesta de valor, atributos y tópicos. Construye el Brand Identity Card base del pipeline.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">Frecuencia</div><div class="dv">Run inicial · Re-crawl mensual o ante cambios en sitemap</div></div>
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-08</span> Formatos no-texto</div></div>
+        </div>
+        <ul class="tl">
+          <li>Render headless Playwright con scroll en todas las páginas del sitio</li>
+          <li>LLM classification: categorías IAB + custom, tópicos, atributos branded/unbranded</li>
+          <li>Construye Brand Identity Card: nombre, categorías, claims, geografía, idioma</li>
+          <li>Detecta competitors mencionados explícitamente en el sitio</li>
+          <li>Captura respuestas en todos los formatos: texto, tablas, listas estructuradas</li>
+        </ul>
+        <div class="otags"><span class="otag">brand_identity_card.json</span><span class="otag">site_content_map.json</span><span class="otag">seed_keywords.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 1.5 -->
+    <div class="agent-card ac15" id="ag15" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 1.5</span><div class="badges"><span class="badge b-auto">AUTO</span><span class="badge b-new">NUEVO v2.0</span></div></div>
+      <div class="c-name">Auditoría Técnica SEO + GEO</div>
+      <div class="c-role">// Auditor técnico dual — preparación para Google Y para LLMs</div>
+      <div class="c-desc">Agente unificado nuevo en v2.0. Evalúa el sitio desde dos ángulos independientes: GEO Readiness (citabilidad en LLMs) y SEO Health (posicionamiento orgánico). Genera dos scores y un Gap Score entre ambos.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">Módulo GEO</div><div class="dv">llms.txt · robots.txt AI bots · FAQ schema · claridad de claims · consistencia de entidad · Knowledge Graph</div></div>
+          <div><div class="dl">Módulo SEO</div><div class="dv">Core Web Vitals · indexación · meta tags · canonicals · internal linking · hreflang · backlink profile · keyword cannibalization</div></div>
+        </div>
+        <div class="dl" style="margin-bottom:6px;">Scores generados</div>
+        <ul class="tl">
+          <li><strong>GEO Readiness Score</strong> (0-100): preparación para ser citado por LLMs</li>
+          <li><strong>SEO Health Score</strong> (0-100): salud técnica para posicionamiento orgánico</li>
+          <li><strong>Gap Score</strong>: delta entre ambos — SEO alto + GEO bajo = oportunidad técnica clara</li>
+          <li>Lista de correcciones priorizadas por impacto: crítico / alto / medio / bajo</li>
+        </ul>
+        <div class="otags"><span class="otag">seo_audit.json</span><span class="otag">geo_technical_audit.json</span><span class="otag">seo_geo_score.json</span><span class="otag">technical_recommendations.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 2 -->
+    <div class="agent-card ac2" id="ag2" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 2</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Audience Profiler</div>
+      <div class="c-role">// Constructor de personas compradoras basadas en evidencia</div>
+      <div class="c-desc">Genera 4-8 perfiles de audiencia + perfiles de categoría adyacente. Cada perfil incluye prompt persona descriptor, flag de sensibilidad al descriptor y flag de audiencia indirecta para detectar competencia no obvia.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">Frecuencia</div><div class="dv">Run inicial · Trimestral o ante cambios estratégicos</div></div>
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-05</span> Eficacia descriptor <span class="pf-tag">PF-17</span> Competencia indirecta</div></div>
+        </div>
+        <ul class="tl">
+          <li>Demografía, motivaciones, pain points, vocabulario, intención de búsqueda</li>
+          <li>Prompt persona: "Soy [descriptor contextual]. [Situación específica de búsqueda]."</li>
+          <li>Sensibilidad al descriptor: Alta / Media / Baja (cuantificada con Ag. 4)</li>
+          <li>Perfiles de categoría adyacente para descubrir competidores no obvios</li>
+        </ul>
+        <div class="otags"><span class="otag">audience_profiles.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 3 -->
+    <div class="agent-card ac3" id="ag3" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 3</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Prompt Architect & Keyword Intelligence</div>
+      <div class="c-role">// Constructor del universo de prompts y priorizador por volumen</div>
+      <div class="c-desc">Genera prompts branded, unbranded, comparativos, voice y de categoría adyacente por tópico × audiencia. Los prioriza por volumen real de búsqueda y los organiza en tiers CORE / EXTENDED / SAFETY.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">APIs de volumen</div><div class="dv">Semrush · Google KP · AnswerThePublic · AlsoAsked</div></div>
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-03</span> Multilingüe <span class="pf-tag">PF-09</span> Voice <span class="pf-tag">PF-17</span> Adyacente</div></div>
+        </div>
+        <ul class="tl">
+          <li>Branded: "¿Qué tan bueno es [marca] para X?" (2-3 variaciones)</li>
+          <li>Unbranded: "¿Cuál es la mejor opción para X?" (3-5 variaciones)</li>
+          <li>Comparativos: "[marca] vs competidor" (2-3 variaciones)</li>
+          <li>Voice/conversacional: "¿Cuál me recomendarías para...?" (1-2 variaciones)</li>
+          <li>Categoría adyacente: "Tengo [problema Y]..." sin mencionar la categoría (1-2)</li>
+        </ul>
+        <div class="otags"><span class="otag">prompt_matrix.json</span><span class="otag">keyword_intelligence.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 4 -->
+    <div class="agent-card full ac4" id="ag4" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 4 — NÚCLEO</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">LLM Query Executor & Response Collector</div>
+      <div class="c-role">// El ejecutor de campo — consulta 6 LLMs con N runs estadísticos por prompt</div>
+      <div class="c-desc">Ejecuta cada prompt desde la perspectiva de cada audiencia en ChatGPT, Gemini, Claude, Perplexity, AI Overviews y AI Mode. Mínimo 5 runs por prompt para datos estadísticamente confiables. Registra versión exacta del modelo. Usa follow-up para extraer fuentes en LLMs no citadores.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">LLMs cubiertos</div><div class="dv">ChatGPT-4o · Google Gemini · Anthropic Claude · Perplexity · Google AI Overviews · Google AI Mode</div></div>
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-01</span> Versionado <span class="pf-tag">PF-02</span> N runs <span class="pf-tag">PF-04</span> AI Overviews <span class="pf-tag">PF-06</span> Follow-up fuentes <span class="pf-tag">PF-08</span> Formatos</div></div>
+        </div>
+        <div class="dl" style="margin-bottom:6px;">Frecuencias por tier</div>
+        <ul class="tl">
+          <li><strong>SAFETY</strong> (top 20 branded prompts de riesgo): diario para alertas de brand safety</li>
+          <li><strong>CORE</strong> (prompts de alta prioridad): semanal para tracking de tendencias</li>
+          <li><strong>COMPLETO</strong> (CORE + EXTENDED): mensual para comparativa longitudinal</li>
+          <li><strong>VALIDACIÓN</strong>: automático a las 4 y 8 semanas post-publicación de contenido</li>
+          <li>Score = frecuencia real: "aparece en 3/5 runs = 60% de visibility" (no binario)</li>
+          <li>Registra llm_model_version en cada respuesta para análisis longitudinal</li>
+        </ul>
+        <div class="otags"><span class="otag">raw_responses.json</span><span class="otag">execution_summary.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 5 -->
+    <div class="agent-card ac5" id="ag5" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 5</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Visibility & Competitive Intelligence</div>
+      <div class="c-role">// Cuantificador de visibilidad y mapa competitivo emergente</div>
+      <div class="c-desc">Calcula Visibility Score como frecuencia estadística + Confidence Score (SD entre runs). Construye el competitive landscape desde las respuestas LLM. Detecta competidores indirectos vía prompts de categoría adyacente.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-01</span> Versionado longitudinal <span class="pf-tag">PF-02</span> Frecuencia estadística <span class="pf-tag">PF-05</span> Delta descriptor <span class="pf-tag">PF-17</span> Competencia indirecta</div></div>
+        </div>
+        <ul class="tl">
+          <li>Visibility Score = % de runs donde aparece la marca (frecuencia, no binario)</li>
+          <li>Visibility Confidence = SD entre runs (detecta prompts altamente volátiles)</li>
+          <li>Average Position, AI Presence Rate, Share of Voice por tópico/audiencia/LLM</li>
+          <li>Topic Leadership: quién aparece primero más veces + "why they lead" analysis</li>
+          <li>Delta persona descriptor: impacto real del contexto de audiencia en resultados</li>
+        </ul>
+        <div class="otags"><span class="otag">visibility_metrics.json</span><span class="otag">competitive_landscape.json</span><span class="otag">gap_analysis.json</span><span class="otag">delta_persona_report.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 6 -->
+    <div class="agent-card ac6" id="ag6" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 6</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Sentiment & Narrative Analyzer</div>
+      <div class="c-role">// Intérprete de calidad de menciones y narrativas por marca</div>
+      <div class="c-desc">Analiza cómo (no solo si) aparece la marca. Calcula Sentiment Score, construye Narrative Maps y Competitive Narrative Matrix. Incluye Brand Safety Score separado con sistema de alertas propio.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-15</span> Brand Safety <span class="pf-tag">PF-01</span> Versionado longitudinal</div></div>
+        </div>
+        <ul class="tl">
+          <li>Sentiment Score = menciones positivas / total × 100 (por marca/tópico/audiencia/LLM)</li>
+          <li>Narrative Map: top 5 atributos positivos + top 3 riesgos + narrativa dominante (3 líneas)</li>
+          <li>Competitive Narrative Matrix: tabla marca × tópico × atributo para todas las marcas</li>
+          <li>Brand Safety Score: prompts específicos de riesgo ("¿es [marca] confiable?")</li>
+          <li>Coherencia narrativa: ¿el LLM dice lo mismo entre tópicos y plataformas?</li>
+        </ul>
+        <div class="otags"><span class="otag">sentiment_analysis.json</span><span class="otag">narrative_maps.json</span><span class="otag">brand_perception_matrix.json</span><span class="otag">brand_safety_report.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 7 -->
+    <div class="agent-card ac7" id="ag7" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 7</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Sources & Citation Intelligence</div>
+      <div class="c-role">// Mapeador del ecosistema de fuentes que alimentan los LLMs</div>
+      <div class="c-desc">Identifica y rankea fuentes citadas. Distingue cited_sources vs. inferred_sources. Clasifica en owned / earned / third-party. Calcula el Owned/Earned Ratio: señal de solidez o fragilidad estructural de la visibilidad.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-06</span> Cited vs inferred <span class="pf-tag">PF-16</span> Owned/Earned ratio</div></div>
+        </div>
+        <ul class="tl">
+          <li>Domain Citation Frequency % — qué tan frecuente es citado cada dominio</li>
+          <li>URL Citation Frequency % — qué URLs específicas usa la IA como fuente</li>
+          <li>Clasificación: owned / earned / third-party neutral / third-party sin cliente</li>
+          <li>Owned/Earned Ratio: visibilidad propia vs. avalada por terceros (señal de solidez)</li>
+          <li>Citation Coverage Gap: fuentes top donde el cliente no tiene presencia</li>
+        </ul>
+        <div class="otags"><span class="otag">citation_intelligence.json</span><span class="otag">source_opportunity_map.json</span><span class="otag">owned_earned_report.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 8 -->
+    <div class="agent-card full ac8" id="ag8" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 8</span><div class="badges"><span class="badge b-auto">AUTO</span></div></div>
+      <div class="c-name">Strategy Synthesizer & Content Gap Engine</div>
+      <div class="c-role">// El cerebro estratégico — diagnóstico + roadmap + briefs diferenciados por rol</div>
+      <div class="c-desc">Transforma outputs de Agentes 5, 6 y 7 en insights ejecutivos accionables. Genera Content Gap Analysis, Optimization Roadmap y Content Briefs con Validation Briefs para el ciclo de cierre post-publicación.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">Consume de</div><div class="dv">Ag 5 (visibilidad) + Ag 6 (sentimiento) + Ag 7 (fuentes) + Ag 1.5 (técnico)</div></div>
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-13</span> Ciclo de cierre <span class="pf-tag">PF-16</span> Estrategia de fuentes</div></div>
+        </div>
+        <div class="dl" style="margin-bottom:6px;">Insights por rol de comité</div>
+        <ul class="tl">
+          <li><strong>SEO/GEO Manager</strong>: correcciones técnicas de Ag 1.5, optimizaciones de mayor impacto en visibility</li>
+          <li><strong>Content Manager</strong>: briefs con tópico, audiencia, estructura, keywords, KPI de éxito</li>
+          <li><strong>PR/Comunicación</strong>: narrativas a reforzar, medios target para mejorar Owned/Earned Ratio</li>
+          <li><strong>Marketing</strong>: oportunidades de posicionamiento, por qué lidera la competencia, mensajes diferenciadores</li>
+          <li><strong>Validation Briefs</strong>: lista de prompt_ids para re-testear 4 y 8 semanas post-publicación</li>
+        </ul>
+        <div class="otags"><span class="otag">executive_summary.json</span><span class="otag">content_gap_analysis.json</span><span class="otag">optimization_roadmap.json</span><span class="otag">committee_insights.json</span><span class="otag">validation_briefs.json</span></div>
+      </div>
+    </div>
+
+    <!-- AG 9 -->
+    <div class="agent-card full ac9" id="ag9" onclick="toggleCard(this)">
+      <div class="ch"><span class="c-num">AGENTE 9</span><div class="badges"><span class="badge b-demand">ON-DEMAND</span></div></div>
+      <div class="c-name">GEO/SEO Content Generator</div>
+      <div class="c-role">// Generador de contenido optimizado para ser citado por LLMs — activado a demanda</div>
+      <div class="c-desc">Genera contenido GEO + SEO optimizado desde los briefs del Agente 8. Integra el checklist técnico del Agente 1.5. Se auto-evalúa contra los prompts del gap antes de entregar. Cierra el loop: el Agente 4 mide el impacto real a las 4 y 8 semanas post-publicación.</div>
+      <button class="exp-btn"><span class="ea">▶</span> EXPANDIR</button>
+      <div class="c-detail">
+        <div class="dg">
+          <div><div class="dl">PF integrados</div><div class="dv"><span class="pf-tag">PF-12</span> Integración CMS <span class="pf-tag">PF-13</span> Trackeo post-pub <span class="pf-tag">PF-09</span> Voice sections</div></div>
+        </div>
+        <div class="dl" style="margin-bottom:6px;">Elementos GEO obligatorios en cada contenido</div>
+        <ul class="tl">
+          <li>Estructura semántica clara: H1/H2/H3 con keywords de intención de búsqueda</li>
+          <li>Respuestas directas y extractables a preguntas del prompt_matrix evaluado</li>
+          <li>FAQ section explícita con preguntas reales de las audiencias del Ag. 2</li>
+          <li>Claims y datos específicos de la marca — citables y verificables</li>
+          <li>Schema markup sugerido: FAQ, Article, Product, HowTo según tipo de contenido</li>
+          <li>Sección voice/conversacional optimizada para búsquedas por voz</li>
+          <li>Push a CMS con flujo: draft → revisión humana → aprobación → publish</li>
+          <li>Activa automáticamente Ag. 4 en modo VALIDACIÓN a las 4 y 8 semanas</li>
+        </ul>
+        <div class="otags"><span class="otag">content_draft.md</span><span class="otag">implementation_checklist.md</span><span class="otag">seo_metadata.json</span><span class="otag">performance_card.json</span></div>
+      </div>
+    </div>
+
+  </div><!-- /agent-grid -->
+</section>
+
+<!-- ══ KPIs ══ -->
+<section class="panel" id="panel-metrics">
+  <div class="sh">
+    <div class="sh-eye">Sistema de medición</div>
+    <div class="sh-title"><em>17 KPIs</em> de visibilidad en IA</div>
+    <div class="sh-sub">7 nuevos en v2.0 marcados con ★. Los KPIs existentes fueron actualizados con mayor granularidad estadística.</div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="ki">👁</div><div class="kn">Visibility Score</div><div class="kf">% de runs donde aparece la marca — frecuencia real, no binario</div></div>
+    <div class="kpi-card"><div class="ki">📉</div><div class="kn">Visibility Confidence ★</div><div class="kf">SD entre runs — confiabilidad estadística del score por prompt</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">📍</div><div class="kn">Average Position</div><div class="kf">Posición promedio cuando la marca aparece en listas ordenadas</div></div>
+    <div class="kpi-card"><div class="ki">📡</div><div class="kn">AI Presence Rate</div><div class="kf">% de prompts con al menos una mención de la marca</div></div>
+    <div class="kpi-card"><div class="ki">🎙</div><div class="kn">Share of Voice</div><div class="kf">menciones marca / total menciones de la categoría × 100</div></div>
+    <div class="kpi-card"><div class="ki">🏆</div><div class="kn">Topic Leadership Rate</div><div class="kf">% de tópicos donde la marca ocupa la primera posición</div></div>
+    <div class="kpi-card"><div class="ki">💬</div><div class="kn">Sentiment Score</div><div class="kf">menciones positivas / total menciones × 100 por marca</div></div>
+    <div class="kpi-card"><div class="ki">🛡️</div><div class="kn">Brand Safety Score ★</div><div class="kf">Score específico de prompts de confianza y seguridad de marca</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">🔗</div><div class="kn">Citation Coverage</div><div class="kf">% de fuentes top del ecosistema con presencia del cliente</div></div>
+    <div class="kpi-card"><div class="ki">⚖️</div><div class="kn">Owned / Earned Ratio ★</div><div class="kf">% visibilidad desde dominio propio vs. medios y terceros</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">🕳</div><div class="kn">Content Gap Count</div><div class="kf">Número de prompts donde la marca no aparece en ningún run</div></div>
+    <div class="kpi-card"><div class="ki">⚡</div><div class="kn">Platform Parity Index</div><div class="kf">Consistencia del Visibility Score entre los 6 LLMs monitoreados</div></div>
+    <div class="kpi-card"><div class="ki">🔧</div><div class="kn">GEO Readiness Score ★</div><div class="kf">Preparación técnica del sitio para ser indexado y citado por LLMs</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">🏥</div><div class="kn">SEO Health Score ★</div><div class="kf">Salud técnica del sitio para posicionamiento en búsqueda orgánica</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">🎭</div><div class="kn">Persona Delta Score ★</div><div class="kf">Impacto real del persona descriptor en los resultados de los LLMs</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">📈</div><div class="kn">GEO Content ROI ★</div><div class="kf">Δ Visibility Score a las 4 y 8 semanas post-publicación de contenido</div><div class="k-new">NUEVO</div></div>
+    <div class="kpi-card"><div class="ki">🎤</div><div class="kn">Voice Search Coverage ★</div><div class="kf">% de prompts conversacionales donde la marca aparece mencionada</div><div class="k-new">NUEVO</div></div>
+  </div>
+</section>
+
+<!-- ══ FRECUENCIAS ══ -->
+<section class="panel" id="panel-freq">
+  <div class="sh">
+    <div class="sh-eye">Cadencia de ejecución</div>
+    <div class="sh-title"><em>Frecuencias</em> por agente y tier</div>
+    <div class="sh-sub">El Agente 4 opera en 4 modos diferenciados por tier. El módulo de alertas corre de forma continua en paralelo al pipeline principal.</div>
+  </div>
+  <table class="ftable">
+    <thead><tr><th>Agente</th><th>Inicial</th><th>Daily</th><th>Semanal</th><th>Mensual</th><th>Trigger especial</th></tr></thead>
+    <tbody>
+      <tr><td class="td-n">0 · Orquestador</td><td><span class="dot-g"></span></td><td><span class="dot-g"></span></td><td><span class="dot-g dot-b"></span></td><td><span class="dot-g dot-y"></span></td><td>Cualquier inicio de sesión o run</td></tr>
+      <tr><td class="td-n">1 · Crawler & Brand</td><td><span class="dot-g"></span></td><td>—</td><td>—</td><td><span class="dot-g dot-y"></span></td><td>Cambio en sitemap detectado</td></tr>
+      <tr><td class="td-n">1.5 · Auditoría SEO+GEO ★</td><td><span class="dot-g"></span></td><td>—</td><td>—</td><td><span class="dot-g dot-y"></span></td><td>Cambio en robots.txt · caída de CWV</td></tr>
+      <tr><td class="td-n">2 · Audience Profiler</td><td><span class="dot-g"></span></td><td>—</td><td>—</td><td>—</td><td>Cambio estratégico o de producto</td></tr>
+      <tr><td class="td-n">3 · Prompt Architect</td><td><span class="dot-g"></span></td><td>—</td><td>—</td><td><span class="dot-g dot-y"></span> (volúmenes)</td><td>Cambio en tópicos o audiencias</td></tr>
+      <tr><td class="td-n">4 · Executor (SAFETY)</td><td><span class="dot-g"></span></td><td><span class="dot-g"></span></td><td>—</td><td>—</td><td>Top 20 branded prompts de brand safety</td></tr>
+      <tr><td class="td-n">4 · Executor (CORE)</td><td><span class="dot-g"></span></td><td>—</td><td><span class="dot-g dot-b"></span></td><td>—</td><td>Subset de alta prioridad</td></tr>
+      <tr><td class="td-n">4 · Executor (COMPLETO)</td><td><span class="dot-g"></span></td><td>—</td><td>—</td><td><span class="dot-g dot-y"></span></td><td>CORE + EXTENDED — comparativa longitudinal</td></tr>
+      <tr><td class="td-n">4 · Executor (VALIDACIÓN) ★</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Auto a las 4 y 8 sem. post-publicación</td></tr>
+      <tr><td class="td-n">5 · Visibility Analyzer</td><td><span class="dot-g"></span></td><td>Post-4</td><td>Post-4</td><td>Post-4</td><td>Automático tras cada run del Ag. 4</td></tr>
+      <tr><td class="td-n">6 · Sentiment Analyzer</td><td><span class="dot-g"></span></td><td>Post-4</td><td>Post-4</td><td>Post-4</td><td>Automático tras cada run del Ag. 4</td></tr>
+      <tr><td class="td-n">7 · Sources Intelligence</td><td><span class="dot-g"></span></td><td>—</td><td>Post-4</td><td>Post-4</td><td>Automático tras run semanal o mensual</td></tr>
+      <tr><td class="td-n">8 · Strategy Synthesizer</td><td><span class="dot-g"></span></td><td>—</td><td><span class="dot-g dot-b"></span></td><td><span class="dot-g dot-y"></span></td><td>Automático tras completar 5 + 6 + 7</td></tr>
+      <tr><td class="td-n">9 · Content Generator</td><td>—</td><td>—</td><td>—</td><td>—</td><td><span class="dot-g dot-o"></span> On-demand manual</td></tr>
+      <tr><td class="td-n">⚡ Módulo Alertas</td><td>—</td><td><span class="dot-g"></span></td><td><span class="dot-g dot-b"></span></td><td><span class="dot-g dot-y"></span></td><td>Continuo — paralelo al pipeline siempre</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ══ ALERTAS ══ -->
+<section class="panel" id="panel-alerts">
+  <div class="sh">
+    <div class="sh-eye">Módulo transversal — PF-11</div>
+    <div class="sh-title">Sistema de <em>Alertas</em></div>
+    <div class="sh-sub">Integrado en el Orquestador (Ag. 0). Corre en paralelo al pipeline de forma continua. Responde a PF-11 (alertas en tiempo cuasi-real).</div>
+  </div>
+  <div class="alerts-grid">
+    <div class="al-card"><div class="al-icon">📉</div><div><div class="al-type red">Visibility Drop</div><div class="al-trigger">Visibility Score cae más del 15% en prompts CORE entre runs consecutivos.</div><div class="al-meta">Slack + Email · Chequeo diario</div></div></div>
+    <div class="al-card"><div class="al-icon">🚨</div><div><div class="al-type red">Brand Safety Alert</div><div class="al-trigger">Brand Safety Score cae más de 10 puntos o aparece contenido específicamente negativo.</div><div class="al-meta">Slack urgente · Chequeo diario</div></div></div>
+    <div class="al-card"><div class="al-icon">🆕</div><div><div class="al-type amber">New Competitor Detected</div><div class="al-trigger">Una marca nueva aparece en el top 3 de un tópico core que no estaba antes.</div><div class="al-meta">Email · Chequeo semanal</div></div></div>
+    <div class="al-card"><div class="al-icon">🤖</div><div><div class="al-type amber">Model Version Change</div><div class="al-trigger">Se detecta cambio en la versión del modelo de algún LLM. Permite aislar su impacto.</div><div class="al-meta">Slack · Post-run</div></div></div>
+    <div class="al-card"><div class="al-icon">🔍</div><div><div class="al-type cyan">AI Overviews Fail Rate</div><div class="al-trigger">Más del 20% de prompts no generan AI Overview (posible cambio de política de activación).</div><div class="al-meta">Email · Por run</div></div></div>
+    <div class="al-card"><div class="al-icon">📈</div><div><div class="al-type green">GEO Content ROI</div><div class="al-trigger">Visibility Score mejora en los prompts del Validation Brief a las 4 u 8 semanas.</div><div class="al-meta">Dashboard · Post-validación</div></div></div>
+    <div class="al-card"><div class="al-icon">🔧</div><div><div class="al-type red">Technical Issue</div><div class="al-trigger">robots.txt cambia bloqueando AI bots (GPTBot, ClaudeBot, PerplexityBot).</div><div class="al-meta">Slack urgente · Chequeo diario</div></div></div>
+    <div class="al-card"><div class="al-icon">⚖️</div><div><div class="al-type amber">Owned/Earned Shift</div><div class="al-trigger">El Owned/Earned Ratio cambia más de 15 puntos entre runs consecutivos.</div><div class="al-meta">Email · Chequeo semanal</div></div></div>
+  </div>
+</section>
+
+<!-- ══ GAPS ══ -->
+<section class="panel" id="panel-gaps">
+  <div class="sh">
+    <div class="sh-eye">Integración completa v2.0</div>
+    <div class="sh-title">17 Puntos de Fuga como <em>Requisitos Funcionales</em></div>
+    <div class="sh-sub">En v2.0 ningún punto de fuga queda como "consideración futura". Todos están asignados a agentes específicos como funcionalidad requerida.</div>
+  </div>
+  <table class="gtable">
+    <thead><tr><th>#</th><th>Punto de Fuga</th><th>Impacto</th><th>Integrado en</th></tr></thead>
+    <tbody>
+      <tr><td class="pf-n">PF-01</td><td><span class="pf-title">Volatilidad de modelos LLM</span>Los LLMs actualizan versiones frecuentemente. Un cambio de resultado puede deberse al modelo, no a la estrategia.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 0</span><span class="ar">Ag 4</span><span class="ar">Ag 5</span><span class="ar">Ag 6</span></td></tr>
+      <tr><td class="pf-n">PF-02</td><td><span class="pf-title">No-determinismo y muestreo estadístico</span>Un solo run no es confiable. Los LLMs son probabilísticos — misma pregunta puede dar respuesta diferente.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 4</span><span class="ar">Ag 5</span></td></tr>
+      <tr><td class="pf-n">PF-03</td><td><span class="pf-title">Multilingüismo y variación geográfica</span>Los LLMs responden diferente en español AR vs ES vs inglés para el mismo mercado objetivo.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 0</span><span class="ar">Ag 3</span><span class="ar">Ag 4</span></td></tr>
+      <tr><td class="pf-n">PF-04</td><td><span class="pf-title">AI Overviews sin API oficial</span>Google no tiene API pública para AI Overviews. El scraping es frágil y puede bloquearse.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 4</span></td></tr>
+      <tr><td class="pf-n">PF-05</td><td><span class="pf-title">Eficacia real del persona descriptor</span>Debate sobre si el contexto de audiencia en el prompt altera materialmente las respuestas del LLM.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 2</span><span class="ar">Ag 5</span></td></tr>
+      <tr><td class="pf-n">PF-06</td><td><span class="pf-title">Fuentes no citadas en LLMs cerrados</span>ChatGPT y Gemini no siempre citan fuentes. La citación explícita es más común en Perplexity y AI Overviews.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 4</span><span class="ar">Ag 7</span></td></tr>
+      <tr><td class="pf-n">PF-07</td><td><span class="pf-title">Costos de API escalables</span>Prompts × audiencias × LLMs × runs puede generar costos muy elevados sin gestión activa.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 0</span></td></tr>
+      <tr><td class="pf-n">PF-08</td><td><span class="pf-title">Respuestas en formatos no-texto</span>LLMs devuelven tablas, listas estructuradas y respuestas mixtas — no solo texto plano.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 1</span><span class="ar">Ag 4</span></td></tr>
+      <tr><td class="pf-n">PF-09</td><td><span class="pf-title">Agentic Shopping y Voice Search</span>LLMs evolucionan hacia compras agenticas y búsquedas conversacionales por voz.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 3</span><span class="ar">Ag 9</span></td></tr>
+      <tr><td class="pf-n">PF-10</td><td><span class="pf-title">Datos propios de primera parte (1P Data)</span>El sistema trabaja con datos públicos. El cliente tiene analytics, CRM y datos de ventas propios.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 0</span> módulo futuro</td></tr>
+      <tr><td class="pf-n">PF-11</td><td><span class="pf-title">Alertas en tiempo cuasi-real</span>El sistema batch no detecta eventos críticos (crisis de reputación, competidor agresivo) en tiempo real.</td><td><span class="ph">ALTO</span></td><td><span class="ar green">Módulo Alertas</span></td></tr>
+      <tr><td class="pf-n">PF-12</td><td><span class="pf-title">Integración con CMS y flujo de publicación</span>El Agente 9 genera contenido pero sin integración al CMS existe un gap operativo de implementación.</td><td><span class="pl">BAJO</span></td><td><span class="ar">Ag 9</span></td></tr>
+      <tr><td class="pf-n">PF-13</td><td><span class="pf-title">Trackeo post-publicación (ciclo de cierre)</span>Sin medir si el contenido publicado mejoró la visibilidad, no hay aprendizaje ni ROI demostrable.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 8</span><span class="ar">Ag 9</span><span class="ar">Ag 4</span></td></tr>
+      <tr><td class="pf-n">PF-14</td><td><span class="pf-title">Auditoría técnica GEO + SEO</span>Sin revisión técnica dual, contenidos excelentes pueden ser invisibles por barreras técnicas en el sitio.</td><td><span class="pm">MEDIO</span></td><td><span class="ar green">Ag 1.5 ★ NEW</span></td></tr>
+      <tr><td class="pf-n">PF-15</td><td><span class="pf-title">Brand Safety y monitoreo de riesgos</span>La IA puede asociar la marca con información falsa, negativa o desactualizada sin que nadie lo detecte.</td><td><span class="ph">ALTO</span></td><td><span class="ar">Ag 6</span><span class="ar green">Módulo Alertas</span></td></tr>
+      <tr><td class="pf-n">PF-16</td><td><span class="pf-title">Owned vs. Earned en visibilidad</span>Una visibilidad basada solo en el propio dominio es estructuralmente frágil ante cambios de los LLMs.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 7</span><span class="ar">Ag 8</span></td></tr>
+      <tr><td class="pf-n">PF-17</td><td><span class="pf-title">Competidores indirectos y categorías adyacentes</span>Hay competidores no obvios que capturan intenciones del cliente sin que emerjan en los prompts diseñados.</td><td><span class="pm">MEDIO</span></td><td><span class="ar">Ag 2</span><span class="ar">Ag 3</span><span class="ar">Ag 5</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ══ STACK ══ -->
+<section class="panel" id="panel-stack">
+  <div class="sh">
+    <div class="sh-eye">Infraestructura técnica</div>
+    <div class="sh-title">Stack <em>tecnológico</em> recomendado</div>
+    <div class="sh-sub">Herramientas y servicios por capa funcional. Las APIs de LLMs son el componente de mayor costo variable — el tier system del Ag. 0 es crítico para gestionar el budget.</div>
+  </div>
+  <div class="stack-grid">
+    <div class="sk-card">
+      <div class="sk-cat">Crawling & Scraping</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c1)"></div>Playwright (headless + JS render)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c1)"></div>BeautifulSoup (parse HTML)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c1)"></div>SerpAPI (AI Overviews)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c1)"></div>Brightdata (proxies geo)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c1)"></div>Screaming Frog (SEO audit)</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">LLM APIs</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c0)"></div>OpenAI (ChatGPT-4o)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c0)"></div>Google Gemini API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c0)"></div>Anthropic Claude API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c0)"></div>Perplexity API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c0)"></div>Google AI Mode (SerpAPI)</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">Keyword Intelligence</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c2)"></div>Semrush API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c2)"></div>Google Ads Keyword Planner</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c2)"></div>AnswerThePublic API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c2)"></div>AlsoAsked</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c2)"></div>Ahrefs API (backlinks)</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">Orquestación</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c7)"></div>LangGraph / LlamaIndex</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c7)"></div>Prefect (workflow scheduling)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c7)"></div>Python + pandas (análisis)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c7)"></div>spaCy (NER en respuestas)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c7)"></div>Redis (caché inter-agentes)</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">Almacenamiento</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c3)"></div>PostgreSQL (datos estructurados)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c3)"></div>S3 / GCS (respuestas raw)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c3)"></div>BigQuery (data warehouse)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c3)"></div>Redis (caché de respuestas)</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">SEO + GEO Técnico</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c15)"></div>Google PageSpeed Insights API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c15)"></div>Google Search Console API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c15)"></div>Semrush Site Audit API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c15)"></div>llms.txt validator (custom)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c15)"></div>Schema.org validator</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">Frontend & Notificaciones</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c6)"></div>React + Recharts / Plotly</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c6)"></div>Slack webhooks (alertas)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c6)"></div>SendGrid (email reports)</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c6)"></div>Auth0 (multi-tenant)</div>
+    </div>
+    <div class="sk-card">
+      <div class="sk-cat">Integraciones CMS</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c9)"></div>WordPress REST API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c9)"></div>Contentful Management API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c9)"></div>HubSpot CMS API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c9)"></div>Webflow API</div>
+      <div class="sk-item"><div class="sk-dot" style="background:var(--c9)"></div>Google Analytics API (1P)</div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div><!-- /shell -->
+
+<script>
+/* ── PIPELINE TOOLTIPS ── */
+const PT = {
+  0:{t:'Ag. 0 — Orquestador',b:'Cerebro central. Gestiona costos pre-ejecución (PF-07), configuración multilingüe (PF-03), tiers CORE/EXTENDED/SAFETY y fallbacks de APIs. Corre el módulo de alertas en paralelo continuo (PF-11).'},
+  1:{t:'Ag. 1 — Crawler & Brand Intel',b:'Visita el sitio con render JS y scroll completo. Construye el Brand Identity Card base del pipeline. Captura respuestas en todos los formatos incluyendo tablas y listas estructuradas (PF-08).'},
+  15:{t:'Ag. 1.5 — Auditoría SEO + GEO ★ NUEVO en v2.0',b:'Agente unificado nuevo. Evalúa GEO Readiness (llms.txt, AI bots, FAQ schema, claridad de claims) y SEO Health (CWV, indexación, meta tags, hreflang). Genera Gap Score entre ambos — responde PF-14.'},
+  2:{t:'Ag. 2 — Audience Profiler',b:'Genera 4-8 personas + perfiles de categoría adyacente. Incluye sensibilidad al descriptor (PF-05) y flag de audiencias indirectas para detectar competidores no obvios (PF-17).'},
+  3:{t:'Ag. 3 — Prompt Architect',b:'Genera branded, unbranded, comparativos, voice y prompts de categoría adyacente. Los organiza en tiers y los prioriza por volumen real de búsqueda. Soporta múltiples idiomas y variaciones geográficas (PF-03, PF-09, PF-17).'},
+  4:{t:'Ag. 4 — LLM Executor · NÚCLEO',b:'Consulta 6 LLMs. Mínimo 5 runs por prompt — score como frecuencia real, no binario (PF-02). Registra versión exacta del modelo en cada respuesta (PF-01). Follow-up para extraer fuentes en LLMs no citadores (PF-06). 4 modos: SAFETY/CORE/COMPLETO/VALIDACIÓN.'},
+  5:{t:'Ag. 5 — Visibility Analyzer',b:'Calcula Visibility Score como frecuencia + Confidence Score (SD entre runs). Construye competitive landscape emergente. Detecta competidores indirectos vía prompts adyacentes (PF-17). Calcula delta del persona descriptor (PF-05).'},
+  6:{t:'Ag. 6 — Sentiment & Narrative',b:'Calcula Sentiment Score y construye Narrative Maps por marca. Incluye Brand Safety Score separado con alertas para prompts de riesgo (PF-15). Trackea evolución con versionado de modelo (PF-01).'},
+  7:{t:'Ag. 7 — Sources & Citations',b:'Identifica fuentes citadas e inferidas (PF-06). Clasifica en owned/earned/third-party y calcula Owned/Earned Ratio — señal de solidez o fragilidad estructural de la visibilidad (PF-16).'},
+  8:{t:'Ag. 8 — Strategy Synthesizer',b:'Transforma datos en insights accionables por rol (SEO, Contenidos, PR, Marketing). Genera Validation Briefs para ciclo de cierre post-publicación (PF-13) e incorpora estrategia de fuentes y earned media (PF-16).'},
+  9:{t:'Ag. 9 — Content Generator (On-Demand)',b:'Genera contenido GEO+SEO optimizado. Integra checklist técnico del Ag. 1.5. Push a CMS con flujo de aprobación (PF-12). Activa automáticamente Ag. 4 en modo VALIDACIÓN a las 4 y 8 semanas post-publicación (PF-13).'},
+};
+
+function pipeTip(n){
+  const d=PT[n]; if(!d) return;
+  const el=document.getElementById('pipeTipEl');
+  document.getElementById('ptTitle').textContent=d.t;
+  document.getElementById('ptBody').textContent=d.b;
+  el.style.display='block';
+}
+
+/* ── PANEL SWITCHING ── */
+function show(id, el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+/* ── CARD TOGGLE ── */
+function toggleCard(card){
+  const wasExp = card.classList.contains('exp');
+  document.querySelectorAll('.agent-card').forEach(c=>{
+    c.classList.remove('exp');
+    const b=c.querySelector('.exp-btn');
+    if(b) b.innerHTML='<span class="ea">▶</span> EXPANDIR';
+  });
+  if(!wasExp){
+    card.classList.add('exp');
+    const b=card.querySelector('.exp-btn');
+    if(b) b.innerHTML='<span class="ea" style="transform:rotate(90deg);display:inline-block;">▶</span> CERRAR';
+    card.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+}
+
+/* ── JUMP TO AGENT ── */
+function jumpTo(id){
+  const el=document.getElementById(id);
+  if(el) el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+</script>
+</body>
+</html>
